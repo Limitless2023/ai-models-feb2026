@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 双雄争霸 | Claude Opus 4.6 vs GPT-5.3-Codex</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg: #0a0a0a;
+      --card: #141414;
+      --border: #262626;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #3b82f6;
+      --claude: #d97706;
+      --openai: #10b981;
+    }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow: hidden;
+    }
+    
+    .slides {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    
+    .slide {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px 100px;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    
+    .slide.active {
+      display: flex;
+      opacity: 1;
+    }
+    
+    /* Cover slide */
+    .slide.cover {
+      text-align: center;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+    }
+    
+    .slide.cover h1 {
+      font-size: 72px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      background: linear-gradient(90deg, var(--claude), var(--openai));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .slide.cover .subtitle {
+      font-size: 28px;
+      color: var(--muted);
+      margin-bottom: 48px;
+    }
+    
+    .slide.cover .versus {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      margin-top: 40px;
+    }
+    
+    .slide.cover .model-badge {
+      padding: 16px 32px;
+      border-radius: 12px;
+      font-size: 24px;
+      font-weight: 600;
+    }
+    
+    .slide.cover .model-badge.claude {
+      background: rgba(217, 119, 6, 0.2);
+      border: 2px solid var(--claude);
+      color: var(--claude);
+    }
+    
+    .slide.cover .model-badge.openai {
+      background: rgba(16, 185, 129, 0.2);
+      border: 2px solid var(--openai);
+      color: var(--openai);
+    }
+    
+    .slide.cover .vs {
+      font-size: 32px;
+      color: var(--muted);
+    }
+    
+    /* Content slides */
+    .slide h2 {
+      font-size: 48px;
+      font-weight: 600;
+      margin-bottom: 48px;
+      color: var(--text);
+    }
+    
+    .slide h2.claude { color: var(--claude); }
+    .slide h2.openai { color: var(--openai); }
+    
+    .slide ul {
+      list-style: none;
+      font-size: 24px;
+    }
+    
+    .slide ul li {
+      margin-bottom: 20px;
+      padding-left: 32px;
+      position: relative;
+    }
+    
+    .slide ul li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-size: 28px;
+    }
+    
+    .slide ul li strong {
+      color: var(--text);
+    }
+    
+    .slide ul li span {
+      color: var(--muted);
+    }
+    
+    /* Two column */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+    }
+    
+    .col h3 {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border);
+    }
+    
+    .col.claude h3 { border-color: var(--claude); color: var(--claude); }
+    .col.openai h3 { border-color: var(--openai); color: var(--openai); }
+    
+    .col ul { font-size: 20px; }
+    .col ul li { margin-bottom: 14px; }
+    
+    /* Comparison table */
+    .comparison {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 20px;
+    }
+    
+    .comparison th, .comparison td {
+      padding: 16px 24px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .comparison th {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .comparison th.claude { color: var(--claude); }
+    .comparison th.openai { color: var(--openai); }
+    
+    .comparison td:first-child {
+      font-weight: 500;
+      color: var(--muted);
+    }
+    
+    .comparison .check { color: var(--openai); }
+    .comparison .cross { color: #ef4444; }
+    
+    /* Quote slide */
+    .slide.quote {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%);
+    }
+    
+    .slide.quote blockquote {
+      font-size: 42px;
+      font-weight: 500;
+      max-width: 800px;
+      line-height: 1.5;
+    }
+    
+    .slide.quote cite {
+      display: block;
+      margin-top: 32px;
+      font-size: 20px;
+      color: var(--muted);
+      font-style: normal;
+    }
+    
+    /* Navigation */
+    .nav {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 100;
+    }
+    
+    .nav-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .nav-dot.active {
+      background: var(--accent);
+      transform: scale(1.2);
+    }
+    
+    .slide-num {
+      position: fixed;
+      bottom: 32px;
+      right: 48px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    
+    .hint {
+      position: fixed;
+      bottom: 32px;
+      left: 48px;
+      font-size: 14px;
+      color: var(--muted);
+      opacity: 0.6;
+    }
+    
+    /* Feature cards */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+    
+    .feature {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    
+    .feature h4 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .feature p {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    
+    .feature.claude { border-color: rgba(217, 119, 6, 0.3); }
+    .feature.openai { border-color: rgba(16, 185, 129, 0.3); }
+    
+    .emoji { font-size: 24px; }
+    
+    /* Recommendations */
+    .recs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px;
+    }
+    
+    .rec {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 32px;
+      border: 1px solid var(--border);
+    }
+    
+    .rec h4 {
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+    
+    .rec.claude { border-left: 4px solid var(--claude); }
+    .rec.claude h4 { color: var(--claude); }
+    
+    .rec.openai { border-left: 4px solid var(--openai); }
+    .rec.openai h4 { color: var(--openai); }
+    
+    .rec ul { font-size: 18px; }
+    .rec ul li { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="slides">
+    <!-- Slide 1: Cover -->
+    <div class="slide cover active">
+      <h1>AI 双雄争霸</h1>
+      <div class="subtitle">2026年2月 新模型深度解读</div>
+      <div class="versus">
+        <div class="model-badge claude">Claude Opus 4.6</div>
+        <div class="vs">VS</div>
+        <div class="model-badge openai">GPT-5.3-Codex</div>
+      </div>
+    </div>
+    
+    <!-- Slide 2: Executive Summary -->
+    <div class="slide">
+      <h2>Executive Summary</h2>
+      <ul>
+        <li><strong>2026年2月5日</strong>，<span>Anthropic 和 OpenAI 同日发布重磅模型</span></li>
+        <li><strong>Claude Opus 4.6</strong>：<span>Agent Teams + 100万 token 上下文</span></li>
+        <li><strong>GPT-5.3-Codex</strong>：<span>交互式编程 + 网络安全能力突破</span></li>
+        <li><strong>行业信号</strong>：<span>Agentic AI 成为主战场，多智能体协作时代来临</span></li>
+        <li><strong>核心差异</strong>：<span>Claude 强调协作，OpenAI 强调速度与安全</span></li>
+      </ul>
+    </div>
+    
+    <!-- Slide 3: Claude Overview -->
+    <div class="slide">
+      <h2 class="claude">Claude Opus 4.6 概览</h2>
+      <ul>
+        <li><strong>发布日期</strong>：<span>2026年2月5日</span></li>
+        <li><strong>定位</strong>：<span>Anthropic 最强大的编程与企业工作流模型</span></li>
+        <li><strong>核心突破</strong>：<span>Agent Teams — 多智能体并行协作</span></li>
+        <li><strong>上下文窗口</strong>：<span>100万 tokens（Beta，超200K需付费）</span></li>
+        <li><strong>平台支持</strong>：<span>GitHub Copilot、AWS Bedrock、Azure Foundry、GCP Vertex AI</span></li>
+      </ul>
+    </div>
+    
+    <!-- Slide 4: Claude Features -->
+    <div class="slide">
+      <h2 class="claude">Opus 4.6 核心特性</h2>
+      <div class="features">
+        <div class="feature claude">
+          <h4><span class="emoji">🤖</span> Agent Teams</h4>
+          <p>多个 Agent 并行工作、自主协调。适用于代码库审查等复杂任务。研究预览阶段。</p>
+        </div>
+        <div class="feature claude">
+          <h4><span class="emoji">🧠</span> Adaptive Thinking</h4>
+          <p>动态决定推理深度，四档努力级别：low / medium / high / max。</p>
+        </div>
+        <div class="feature claude">
+          <h4><span class="emoji">📚</span> Context Compaction</h4>
+          <p>自动压缩旧上下文，支持超长 Agentic 任务不中断。Beta 功能。</p>
+        </div>
+        <div class="feature claude">
+          <h4><span class="emoji">📊</span> PowerPoint 集成</h4>
+          <p>直接在 PPT 中调用 Claude，无需文件导入导出。</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Slide 5: OpenAI Overview -->
+    <div class="slide">
+      <h2 class="openai">GPT-5.3-Codex 概览</h2>
+      <ul>
+        <li><strong>发布日期</strong>：<span>2026年2月5日</span></li>
+        <li><strong>定位</strong>：<span>最强大、交互式、高效的 Agentic 编程模型</span></li>
+        <li><strong>核心突破</strong>：<span>实时交互式编程 + 网络安全能力</span></li>
+        <li><strong>速度提升</strong>：<span>比上代快 25%（NVIDIA GB200 NVL72 优化）</span></li>
+        <li><strong>可用渠道</strong>：<span>Codex App、CLI、IDE 插件（API 即将开放）</span></li>
+      </ul>
+    </div>
+    
+    <!-- Slide 6: Codex Features -->
+    <div class="slide">
+      <h2 class="openai">Codex 5.3 核心特性</h2>
+      <div class="features">
+        <div class="feature openai">
+          <h4><span class="emoji">⚡</span> 交互式 Agentic 编程</h4>
+          <p>实时引导与调整，任务中途可修改方向。适合复杂多文件工作流。</p>
+        </div>
+        <div class="feature openai">
+          <h4><span class="emoji">🏆</span> 业界领先基准</h4>
+          <p>SWE-Bench Pro、Terminal-Bench 2.0、OSWorld-Verified 均达 SOTA。</p>
+        </div>
+        <div class="feature openai">
+          <h4><span class="emoji">🔐</span> 网络安全突破</h4>
+          <p>OpenAI 首个「高能力」安全评级。漏洞检测与防护能力大幅提升。</p>
+        </div>
+        <div class="feature openai">
+          <h4><span class="emoji">🔄</span> 自我改进</h4>
+          <p>早期版本参与了自身训练调试、部署评估和 GPU 扩展。</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Slide 7: Comparison -->
+    <div class="slide">
+      <h2>对比分析</h2>
+      <table class="comparison">
+        <tr>
+          <th></th>
+          <th class="claude">Opus 4.6</th>
+          <th class="openai">Codex 5.3</th>
+        </tr>
+        <tr>
+          <td>上下文窗口</td>
+          <td>100万 tokens</td>
+          <td>未公布</td>
+        </tr>
+        <tr>
+          <td>多智能体协作</td>
+          <td><span class="check">✓ Agent Teams</span></td>
+          <td><span class="cross">✗</span></td>
+        </tr>
+        <tr>
+          <td>交互式编程</td>
+          <td><span class="cross">✗</span></td>
+          <td><span class="check">✓ 实时调整</span></td>
+        </tr>
+        <tr>
+          <td>速度优化</td>
+          <td>自适应推理</td>
+          <td>+25%</td>
+        </tr>
+        <tr>
+          <td>安全能力</td>
+          <td>常规</td>
+          <td><span class="check">高能力评级</span></td>
+        </tr>
+        <tr>
+          <td>生态集成</td>
+          <td>多云 + PPT</td>
+          <td>Codex 生态</td>
+        </tr>
+      </table>
+    </div>
+    
+    <!-- Slide 8: Recommendations -->
+    <div class="slide">
+      <h2>选型建议</h2>
+      <div class="recs">
+        <div class="rec claude">
+          <h4>选 Claude Opus 4.6</h4>
+          <ul>
+            <li>复杂多步骤协作任务</li>
+            <li>大型代码库审查与重构</li>
+            <li>超长上下文文档处理</li>
+            <li>企业级工作流自动化</li>
+          </ul>
+        </div>
+        <div class="rec openai">
+          <h4>选 GPT-5.3-Codex</h4>
+          <ul>
+            <li>快速迭代开发</li>
+            <li>交互式调试与修改</li>
+            <li>安全敏感应用场景</li>
+            <li>已有 OpenAI 生态项目</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Slide 9: Quote -->
+    <div class="slide quote">
+      <blockquote>
+        "同日发布不是巧合，是宣战。<br>
+        Agentic AI 的军备竞赛正式开始。"
+      </blockquote>
+      <cite>— 2026年2月5日</cite>
+    </div>
+  </div>
+  
+  <div class="nav" id="nav"></div>
+  <div class="slide-num" id="slideNum">1 / 9</div>
+  <div class="hint">← → 键翻页</div>
+  
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const nav = document.getElementById('nav');
+    const slideNum = document.getElementById('slideNum');
+    let current = 0;
+    
+    // Create nav dots
+    slides.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+      dot.onclick = () => goTo(i);
+      nav.appendChild(dot);
+    });
+    
+    function goTo(n) {
+      slides[current].classList.remove('active');
+      nav.children[current].classList.remove('active');
+      current = (n + slides.length) % slides.length;
+      slides[current].classList.add('active');
+      nav.children[current].classList.add('active');
+      slideNum.textContent = `${current + 1} / ${slides.length}`;
+    }
+    
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ') goTo(current + 1);
+      if (e.key === 'ArrowLeft') goTo(current - 1);
+    });
+    
+    // Touch support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+    document.addEventListener('touchend', e => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) goTo(current + (diff > 0 ? 1 : -1));
+    });
+  </script>
+</body>
+</html>
